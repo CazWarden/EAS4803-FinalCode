@@ -1,0 +1,110 @@
+---
+title: "EAS4803"
+author: "CAW"
+date: "2026-11-23"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r Packages}
+#Delete the '#' at the beginning of the line if a package needs to be installed
+#install.packages("tidyverse")
+#install.packages("latex2exp")
+#install.packages("lme4")
+#install.packages("lmerTest")
+#install.packages("MuMIn")
+
+#For general data management
+library("tidyverse")
+
+#For labeling axes
+library("latex2exp")
+
+#For linear model
+library("lme4")
+library("lmerTest")
+library("MuMIn")
+
+```
+
+
+```{r Data input and set up}
+#Input d18O_temperature_relationships.csv from the Zenodo file shared by Brophy et al. (2025)
+Data <- read_csv(file.choose())%>%
+  mutate(d18O.oto_water = d18O.SIMS - est.d18o.w)
+```
+
+```{r Linear Model (Seawater Temperature)}
+model1 <- lmer(d18O.oto_water ~ est.temp*group + (1|General.ID), data = Data)
+model2 <- lmer(d18O.oto_water ~ est.temp + (1|General.ID), data = Data)
+
+model.sel(model1,model2)
+
+summary(model2)
+
+
+```
+
+```{r Linear Model (Cranial Temperature)}
+model1 <- lmer(d18O.oto_water ~ est.Tc + (1|General.ID), data = Data)
+model2 <- lmer(d18O.oto_water ~ est.Tc*group + (1|General.ID), data = Data)
+
+model.sel(model1,model2)
+
+summary(model1)
+
+```
+
+```{r Figure Reproduction}
+Data%>%
+  ggplot(aes(x = est.temp, y = d18O.oto_water))+
+  geom_point(aes(color = group, shape = group, size = 3))+
+  geom_smooth(method='lm', color = "black")+
+  geom_abline()+
+  scale_x_continuous(
+    name = "Estimated seawater temperature (°C)",
+    sec.axis = sec_axis(transform = ~ . * 0.28 + 21.1, name = "Estimated cranial temperature (°C)"))+
+  theme_classic(base_size = 22)+
+  ylab(expression(paste(delta^{18}, "O otolith (\u2030) - ",delta^{18}, "O water (\u2030)")))+
+  guides(size = "none")+
+  theme(legend.position = "bottom", legend.direction = "horizontal", legend.title = element_blank(),
+        panel.grid.major = element_line(color = "grey85", linewidth = 0.5),
+        panel.grid.minor = element_line(color = "grey92", linewidth = 0.25))
+  
+
+```
+
+```{r Linear Model for Additional Work}
+model1 <- lmer(d18O.SIMS ~ est.sal*group + (1|General.ID), data = Data)
+model2 <- lmer(d18O.SIMS ~ est.sal + (1|General.ID), data = Data)
+model3 <- lmer(d18O.oto_water ~ est.sal*group + (1|General.ID), data = Data)
+model4 <- lmer(d18O.oto_water ~ est.sal + (1|General.ID), data = Data)
+
+model.sel(model1,model2, model3, model4)
+
+summary(model1)
+
+anova(model1)
+
+```
+
+```{r Figure for Additional Work}
+Data%>%
+  ggplot(aes(x = est.sal, y = d18O.SIMS))+
+  geom_point(aes(color = group, shape = group, size = 3))+
+  geom_smooth(method='lm', color = "black", aes(group = group, fill = group))+
+  theme_classic(base_size = 22)+
+  facet_wrap(~group, scales = "free_x")+
+  xlab(expression("Estimated Salinity"))+
+  ylab(expression(paste("Otolith ", delta^{18}, "O (\u2030)")))+
+  guides(size = "none")+
+  theme(legend.position = "bottom", legend.direction = "horizontal", legend.title = element_blank(),
+        panel.grid.major = element_line(color = "grey85", linewidth = 0.5),
+        panel.grid.minor = element_line(color = "grey92", linewidth = 0.25))
+
+```
+
